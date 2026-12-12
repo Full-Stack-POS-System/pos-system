@@ -1,15 +1,17 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Bell, LogOut, Moon, Search, Sun, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { useAuthStore } from "@/store/auth-store";
 import { useUiStore } from "@/store/ui-store";
 import { useThemeStore } from "@/store/theme-store";
+import { useNotificationStore, type StockAlertItem } from "@/store/notification-store";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { LanguageToggle } from "@/components/i18n/language-toggle";
 import { useTranslation } from "@/lib/i18n";
+import { API_URL, apiClient, USE_MOCK } from "@/lib/api-client";
 import { mockProducts } from "@/lib/mock-data";
 
 export function Navbar() {
@@ -17,6 +19,7 @@ export function Navbar() {
   const { user, logout } = useAuthStore();
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
   const { theme, toggleTheme } = useThemeStore();
+  const { alerts, addOrUpdateAlert, mergeAlerts } = useNotificationStore();
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -24,7 +27,64 @@ export function Navbar() {
 
   const isDark = theme === "dark";
 
-  const lowStock = mockProducts.filter((p) => p.stock <= p.minStock);
+  const fetchAlerts = useCallback(async () => {
+    if (USE_MOCK) {
+      mergeAlerts(
+        mockProducts
+          .filter((p) => p.stock === 10 || p.stock === 5)
+          .map((p) => ({
+            productId: p.id,
+            productName: p.name,
+            sku: p.sku,
+            stockQuantity: p.stock,
+            threshold: p.stock,
+          }))
+      );
+      return;
+    }
+    try {
+      const res = await apiClient.get<StockAlertItem[]>("/notifications/stock-alerts");
+      if (Array.isArray(res.data)) {
+        mergeAlerts(res.data);
+      }
+    } catch {
+      // Keep persisted alerts if network call fails
+    }
+  }, [mergeAlerts]);
+
+  useEffect(() => {
+    void fetchAlerts();
+    if (USE_MOCK) return;
+
+    const timer = setInterval(() => {
+      void fetchAlerts();
+    }, 15_000);
+
+    let es: EventSource | null = null;
+    if (typeof window !== "undefined" && "EventSource" in window) {
+      try {
+        es = new EventSource(`${API_URL}/notifications/stock-alerts/stream`);
+        es.addEventListener("stock-alert", (ev) => {
+          try {
+            const incoming = JSON.parse((ev as MessageEvent).data) as StockAlertItem;
+            addOrUpdateAlert(incoming);
+            toast.warning(
+              `${incoming.productName}: ${incoming.stockQuantity} left (Alert @ ${incoming.threshold})`
+            );
+          } catch {
+            // ignore malformed event
+          }
+        });
+      } catch {
+        // SSE optional; polling fallback remains active
+      }
+    }
+
+    return () => {
+      clearInterval(timer);
+      es?.close();
+    };
+  }, [fetchAlerts, addOrUpdateAlert]);
 
   function onSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -65,28 +125,52 @@ export function Navbar() {
             onClick={() => {
               setNotifOpen((v) => !v);
               setMenuOpen(false);
+              if (!notifOpen) void fetchAlerts();
             }}
             className="relative rounded-xl p-2 hover:bg-gray-100 dark:hover:bg-slate-800"
             aria-label="Notifications"
           >
             <Bell size={20} />
-            {lowStock.length > 0 && (
+            {alerts.length > 0 && (
               <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] text-white">
-                {lowStock.length}
+                {alerts.length}
               </span>
             )}
           </button>
           {notifOpen && (
-            <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-border bg-card p-3 shadow-lg">
-              <p className="mb-2 text-sm font-semibold">{t("navbar.lowStockAlerts", "Low stock alerts")}</p>
-              <ul className="max-h-64 space-y-1 overflow-y-auto text-sm">
-                {lowStock.map((p) => (
-                  <li key={p.id} className="flex justify-between rounded-lg px-2 py-1.5 hover:bg-gray-50 dark:hover:bg-slate-800">
-                    <span>{p.name}</span>
-                    <span className="text-red-500">{p.stock} {t("navbar.left", "left")}</span>
-                  </li>
-                ))}
-              </ul>
+            <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-border bg-card p-3 shadow-lg">
+              <div className="mb-2 flex items-center justify-between border-b border-border/60 pb-2">
+                <p className="text-sm font-semibold">{t("navbar.lowStockAlerts", "Low stock alerts")}</p>
+                <span className="text-[11px] text-muted">Alert @ 10 / 5</span>
+              </div>
+              {alerts.length === 0 ? (
+                <p className="py-4 text-center text-xs text-muted">No stock alerts</p>
+              ) : (
+                <ul className="max-h-72 space-y-1.5 overflow-y-auto pr-1 text-sm">
+                  {alerts.map((p) => (
+                    <li
+                      key={p.id}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-border/40 px-2.5 py-2 hover:bg-gray-50 dark:hover:bg-slate-800"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-medium">{p.productName}</p>
+                        <p className="text-[11px] text-muted">
+                          Threshold: {p.threshold}
+                        </p>
+                      </div>
+                      <span
+                        className={
+                          p.threshold <= 5 || p.stockQuantity <= 5
+                            ? "shrink-0 rounded-md bg-red-500/10 px-2 py-0.5 text-xs font-semibold text-red-600"
+                            : "shrink-0 rounded-md bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-600"
+                        }
+                      >
+                        {p.stockQuantity} {t("navbar.left", "left")}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           )}
         </div>

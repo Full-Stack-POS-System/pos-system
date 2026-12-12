@@ -35,7 +35,7 @@ const fields: FieldConfig[] = [
       { value: "STAFF", label: "Staff" },
     ],
   },
-  { name: "password", label: "Password (optional on edit)", type: "password", placeholder: "Min 4 characters" },
+  { name: "password", label: "Password (optional on edit)", type: "password" },
 ];
 
 export default function EmployeesPage() {

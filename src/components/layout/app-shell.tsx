@@ -22,6 +22,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!hydrated) return;
+    const search = typeof window !== "undefined" ? window.location.search : "";
+    if (search.includes("code=")) {
+      router.replace(`/login${search}`);
+      return;
+    }
     if (!user) {
       router.replace("/login");
       return;
