@@ -8,6 +8,8 @@ import { useAuthStore } from "@/store/auth-store";
 import { useUiStore } from "@/store/ui-store";
 import { useThemeStore } from "@/store/theme-store";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { LanguageToggle } from "@/components/i18n/language-toggle";
+import { useTranslation } from "@/lib/i18n";
 import { mockProducts } from "@/lib/mock-data";
 
 export function Navbar() {
@@ -15,6 +17,7 @@ export function Navbar() {
   const { user, logout } = useAuthStore();
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
   const { theme, toggleTheme } = useThemeStore();
+  const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -45,12 +48,14 @@ export function Navbar() {
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search products..."
+          placeholder={t("navbar.searchPlaceholder", "Search products...")}
           className="h-10 w-full rounded-xl border border-border bg-background pl-9 pr-3 text-sm outline-none focus:border-primary"
         />
       </form>
 
       <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+        {/* Language Switcher (EN / ខ្មែរ) */}
+        <LanguageToggle />
         {/* Night / Light Mode Toggle Button */}
         <ThemeToggle />
 
@@ -72,12 +77,12 @@ export function Navbar() {
           </button>
           {notifOpen && (
             <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-border bg-card p-3 shadow-lg">
-              <p className="mb-2 text-sm font-semibold">Low stock alerts</p>
+              <p className="mb-2 text-sm font-semibold">{t("navbar.lowStockAlerts", "Low stock alerts")}</p>
               <ul className="max-h-64 space-y-1 overflow-y-auto text-sm">
                 {lowStock.map((p) => (
                   <li key={p.id} className="flex justify-between rounded-lg px-2 py-1.5 hover:bg-gray-50 dark:hover:bg-slate-800">
                     <span>{p.name}</span>
-                    <span className="text-red-500">{p.stock} left</span>
+                    <span className="text-red-500">{p.stock} {t("navbar.left", "left")}</span>
                   </li>
                 ))}
               </ul>
@@ -110,7 +115,7 @@ export function Navbar() {
                 }}
                 className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-slate-800"
               >
-                <UserRound size={16} /> Profile
+                <UserRound size={16} /> {t("navbar.profile", "Profile")}
               </button>
               <button
                 onClick={() => {
@@ -123,17 +128,17 @@ export function Navbar() {
                 ) : (
                   <Moon size={16} />
                 )}
-                <span>{isDark ? "Light mode" : "Night mode"}</span>
+                <span>{isDark ? t("navbar.lightMode", "Light mode") : t("navbar.nightMode", "Night mode")}</span>
               </button>
               <button
                 onClick={() => {
                   logout();
-                  toast.success("Signed out");
+                  toast.success(t("navbar.signedOut", "Signed out"));
                   router.replace("/login");
                 }}
                 className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
               >
-                <LogOut size={16} /> Sign out
+                <LogOut size={16} /> {t("navbar.signOut", "Sign out")}
               </button>
             </div>
           )}

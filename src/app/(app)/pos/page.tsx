@@ -14,7 +14,6 @@ import {
   ShieldAlert,
   ShoppingCart,
   Trash2,
-  UserPlus,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -27,11 +26,12 @@ import { ReceiptModal } from "@/components/pos/receipt-modal";
 import { ShiftModal } from "@/components/shifts/shift-modal";
 import { useResource } from "@/hooks/use-resource";
 import { apiClient, localApiClient, USE_MOCK } from "@/lib/api-client";
-import { categoryService, customerService, orderService, productService, stockMovementService } from "@/services";
+import { categoryService, orderService, productService, stockMovementService } from "@/services";
 import { computeTotals, useCartStore } from "@/store/cart-store";
 import { useSettingsStore } from "@/store/settings-store";
 import { useShiftStore } from "@/store/shift-store";
 import { getNextOrderSequence } from "@/lib/order-number";
+import { useTranslation } from "@/lib/i18n";
 import { cn, formatCurrency } from "@/lib/utils";
 import type { Order, PaymentMethod } from "@/types";
 
@@ -44,16 +44,14 @@ const METHODS: { id: PaymentMethod; label: string; icon: typeof Banknote }[] = [
 export default function PosPage() {
   const products = useResource(productService, "Product");
   const categories = useResource(categoryService, "Category");
-  const customers = useResource(customerService, "Customer");
   const orders = useResource(orderService, "Order");
   const cart = useCartStore();
   const settings = useSettingsStore((s) => s.settings);
   const { activeShift, openShift, recordOrderToShift, staffMembers } = useShiftStore();
+  const { t } = useTranslation();
 
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
-  const [newCustomer, setNewCustomer] = useState(false);
-  const [custForm, setCustForm] = useState({ name: "", phone: "" });
   const [confirmClear, setConfirmClear] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [receipt, setReceipt] = useState<Order | null>(null);
@@ -102,14 +100,6 @@ export default function PosPage() {
       addProduct(hit.id);
       setQuery("");
     }
-  }
-
-  async function saveCustomer() {
-    if (custForm.name.trim().length < 2) return toast.error("Enter the customer name");
-    const c = await customers.create({ name: custForm.name.trim(), phone: custForm.phone, createdAt: new Date().toISOString() });
-    if (c) cart.setCustomer(c.id);
-    setCustForm({ name: "", phone: "" });
-    setNewCustomer(false);
   }
 
   // Quick 1-click shift start for Staff 1 or Staff 2
@@ -213,11 +203,9 @@ export default function PosPage() {
       // Continuous global order sequence shared across all staff & shifts
       const { nextSequence, orderNumber, id: generatedId } = getNextOrderSequence(orders.items);
 
-      const matchedCustomer = customers.items.find((c) => String(c.id) === String(cart.customerId));
       const isNumericId = (v: unknown) => /^\d+$/.test(String(v));
       const orderInput: Omit<Order, "id"> = {
         orderNumber,
-        ...(matchedCustomer && isNumericId(matchedCustomer.id) ? { customerId: matchedCustomer.id } : {}),
         cashierId: staffId,
         cashierName: staffName,
         shiftId,
@@ -495,27 +483,20 @@ export default function PosPage() {
         {/* Cart */}
         <aside className="flex min-h-0 flex-col rounded-2xl border border-border bg-card p-4 shadow-xs">
           <div className="mb-3 flex flex-shrink-0 items-center justify-between">
-            <h2 className="flex items-center gap-2 font-semibold"><ShoppingCart size={18} /> Current order</h2>
+            <h2 className="flex items-center gap-2 font-semibold"><ShoppingCart size={18} /> {t("pos.currentOrder", "Current order")}</h2>
             <button
               disabled={cart.lines.length === 0}
               onClick={() => setConfirmClear(true)}
               className="text-xs text-red-500 disabled:opacity-40"
             >
-              Clear cart
+              {t("pos.clearCart", "Clear cart")}
             </button>
-          </div>
-
-          <div className="mb-3 flex flex-shrink-0 gap-2">
-            <Select value={cart.customerId} onChange={(e) => cart.setCustomer(e.target.value)}>
-              {customers.items.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </Select>
-            <Button variant="outline" aria-label="New customer" onClick={() => setNewCustomer(true)}><UserPlus size={16} /></Button>
           </div>
 
           <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
             {cart.lines.length === 0 && (
               <div className="flex h-full flex-col items-center justify-center gap-2 text-sm text-muted">
-                <ShoppingCart /> Cart is empty
+                <ShoppingCart /> {t("pos.cartEmpty", "Cart is empty")}
               </div>
             )}
             {cart.lines.map((l) => (
@@ -569,7 +550,7 @@ export default function PosPage() {
                     cart.paymentMethod === id ? "border-primary bg-primary/10 text-primary font-bold shadow-xs" : "border-border hover:bg-gray-50",
                   )}
                 >
-                  <Icon size={18} /> {label}
+                  <Icon size={18} /> {t(`pos.${id.toLowerCase()}`, label)}
                 </button>
               ))}
             </div>
@@ -696,17 +677,6 @@ export default function PosPage() {
         </div>
       </Modal>
 
-      <Modal open={newCustomer} onClose={() => setNewCustomer(false)} title="New customer" className="max-w-sm">
-        <div className="space-y-3">
-          <Input placeholder="Full name" value={custForm.name} onChange={(e) => setCustForm({ ...custForm, name: e.target.value })} />
-          <Input placeholder="Phone" value={custForm.phone} onChange={(e) => setCustForm({ ...custForm, phone: e.target.value })} />
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setNewCustomer(false)}>Cancel</Button>
-            <Button onClick={saveCustomer}>Save customer</Button>
-          </div>
-        </div>
-      </Modal>
-
       <ConfirmDialog
         open={confirmClear}
         destructive
@@ -743,7 +713,6 @@ export default function PosPage() {
 
       <ReceiptModal
         order={receipt}
-        customer={customers.items.find((c) => String(c.id) === String(receipt?.customerId))}
         onClose={() => setReceipt(null)}
       />
 

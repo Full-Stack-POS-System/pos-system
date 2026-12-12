@@ -20,7 +20,7 @@ import { Input } from "@/components/ui/fields";
 import { AreaTrend, BarSimple, DonutChart } from "@/components/charts/charts";
 import { ShiftModal } from "@/components/shifts/shift-modal";
 import { useResource } from "@/hooks/use-resource";
-import { categoryService, customerService, orderService, productService, stockMovementService } from "@/services";
+import { categoryService, orderService, productService, stockMovementService } from "@/services";
 import { completed, dailySales, monthlyRevenue, productSales, revenueTotal, salesByCategory, stockStatus } from "@/lib/analytics";
 import { useShiftStore } from "@/store/shift-store";
 import {
@@ -37,7 +37,6 @@ import { cn, formatCurrency, formatDate } from "@/lib/utils";
 export default function DashboardPage() {
   const orders = useResource(orderService, "Order");
   const products = useResource(productService, "Product");
-  const customers = useResource(customerService, "Customer");
   const categories = useResource(categoryService, "Category");
   const movements = useResource(stockMovementService, "Movement");
 
@@ -50,8 +49,8 @@ export default function DashboardPage() {
   const [customTo, setCustomTo] = useState<string>("");
   const [shiftModalMode, setShiftModalMode] = useState<"open" | "close" | "switch" | null>(null);
 
-  const loading = orders.loading || products.loading || customers.loading || categories.loading;
-  const error = orders.error || products.error || customers.error || categories.error;
+  const loading = orders.loading || products.loading || categories.loading;
+  const error = orders.error || products.error || categories.error;
 
   // Active shift duration (computed client-side to stay prerender/hydration-safe)
   const [nowMs, setNowMs] = useState<number | null>(null);

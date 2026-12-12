@@ -10,14 +10,12 @@ export interface CartLine {
 
 interface CartState {
   lines: CartLine[];
-  customerId: string;
   discountType: "PERCENT" | "AMOUNT";
   discountValue: number;
   paymentMethod: PaymentMethod;
   add: (product: Product) => boolean;
   setQty: (productId: string, qty: number) => void;
   remove: (productId: string) => void;
-  setCustomer: (id: string) => void;
   setDiscount: (type: "PERCENT" | "AMOUNT", value: number) => void;
   setPayment: (m: PaymentMethod) => void;
   clear: () => void;
@@ -25,7 +23,6 @@ interface CartState {
 
 export const useCartStore = create<CartState>((set, get) => ({
   lines: [],
-  customerId: "cus_1",
   discountType: "PERCENT",
   discountValue: 0,
   paymentMethod: "CASH",
@@ -47,10 +44,9 @@ export const useCartStore = create<CartState>((set, get) => ({
         .filter((l) => l.quantity > 0),
     })),
   remove: (productId) => set((s) => ({ lines: s.lines.filter((l) => l.product.id !== productId) })),
-  setCustomer: (customerId) => set({ customerId }),
   setDiscount: (discountType, discountValue) => set({ discountType, discountValue }),
   setPayment: (paymentMethod) => set({ paymentMethod }),
-  clear: () => set({ lines: [], discountValue: 0, discountType: "PERCENT", paymentMethod: "CASH", customerId: "cus_1" }),
+  clear: () => set({ lines: [], discountValue: 0, discountType: "PERCENT", paymentMethod: "CASH" }),
 }));
 
 export function computeTotals(

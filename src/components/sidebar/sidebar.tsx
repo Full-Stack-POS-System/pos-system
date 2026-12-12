@@ -7,12 +7,14 @@ import { ChevronLeft, Store, X } from "lucide-react";
 import { NAV_ITEMS } from "@/constants/navigation";
 import { useAuthStore } from "@/store/auth-store";
 import { useUiStore } from "@/store/ui-store";
+import { useTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export function Sidebar() {
   const pathname = usePathname();
   const role = useAuthStore((s) => s.user?.role);
   const { sidebarOpen, sidebarCollapsed, closeSidebar, toggleCollapse } = useUiStore();
+  const { t, tNav } = useTranslation();
   const items = NAV_ITEMS.filter((i) => role && i.roles.includes(role));
 
   // Keyboard shortcut: Cmd+B (Mac) or Ctrl+B (Windows/Linux) to toggle sidebar
@@ -77,7 +79,7 @@ export function Sidebar() {
             </span>
             {!sidebarCollapsed && (
               <span className="font-bold tracking-tight text-base whitespace-nowrap group-hover:text-primary transition-colors">
-                Modern POS
+                {t("app.name", "Modern POS")}
               </span>
             )}
           </button>
@@ -96,12 +98,13 @@ export function Sidebar() {
         <nav className="flex-1 space-y-1 overflow-y-auto px-2.5 py-3">
           {items.map(({ label, href, icon: Icon }) => {
             const active = pathname === href || pathname.startsWith(`${href}/`);
+            const translatedLabel = tNav(label);
             return (
               <Link
                 key={href}
                 href={href}
                 onClick={closeSidebar}
-                title={sidebarCollapsed ? label : undefined}
+                title={sidebarCollapsed ? translatedLabel : undefined}
                 className={cn(
                   "group relative flex items-center rounded-xl font-medium transition-all",
                   sidebarCollapsed
@@ -113,12 +116,12 @@ export function Sidebar() {
                 )}
               >
                 <Icon size={19} className="shrink-0" />
-                {!sidebarCollapsed && <span className="truncate">{label}</span>}
+                {!sidebarCollapsed && <span className="truncate">{translatedLabel}</span>}
 
                 {/* Floating Tooltip when collapsed */}
                 {sidebarCollapsed && (
                   <span className="pointer-events-none absolute left-full ml-3 z-50 hidden whitespace-nowrap rounded-lg bg-gray-900 px-2.5 py-1 text-xs font-medium text-white shadow-lg group-hover:block">
-                    {label}
+                    {translatedLabel}
                   </span>
                 )}
               </Link>
@@ -146,7 +149,7 @@ export function Sidebar() {
                   sidebarCollapsed && "rotate-180"
                 )}
               />
-              {!sidebarCollapsed && <span className="whitespace-nowrap">Collapse Sidebar</span>}
+              {!sidebarCollapsed && <span className="whitespace-nowrap">{t("nav.collapseSidebar", "Collapse Sidebar")}</span>}
             </div>
             {!sidebarCollapsed && (
               <span className="text-[10px] text-gray-400 font-mono border border-border/80 rounded px-1.5 py-0.5">

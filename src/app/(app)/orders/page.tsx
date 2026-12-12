@@ -10,14 +10,18 @@ import { Input, Select } from "@/components/ui/fields";
 import { Modal } from "@/components/ui/modal";
 import { ConfirmDialog } from "@/components/dialogs/confirm-dialog";
 import { ReceiptModal } from "@/components/pos/receipt-modal";
+import { useAuthStore } from "@/store/auth-store";
 import { useResource } from "@/hooks/use-resource";
-import { customerService, orderService } from "@/services";
+import { orderService } from "@/services";
+import { useTranslation } from "@/lib/i18n";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 import type { Order } from "@/types";
 
 export default function OrdersPage() {
   const orders = useResource(orderService, "Order");
-  const customers = useResource(customerService, "Customer");
+  const role = useAuthStore((s) => s.user?.role);
+  const canManageOrders = role === "ADMIN" || role === "MANAGER";
+  const { t } = useTranslation();
 
   const [status, setStatus] = useState("");
   const [payment, setPayment] = useState("");
@@ -26,8 +30,6 @@ export default function OrdersPage() {
   const [viewing, setViewing] = useState<Order | null>(null);
   const [printing, setPrinting] = useState<Order | null>(null);
   const [changing, setChanging] = useState<{ order: Order; to: "CANCELLED" | "REFUNDED" } | null>(null);
-
-  const customerOf = (id?: string) => customers.items.find((c) => String(c.id) === String(id));
 
   const rows = [...orders.items]
     .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""))
@@ -76,7 +78,6 @@ export default function OrdersPage() {
       },
     },
     { key: "createdAt", header: "Date", sortValue: (o) => o.createdAt, render: (o) => formatDate(o.createdAt) },
-    { key: "customer", header: "Customer", render: (o) => customerOf(o.customerId)?.name ?? "Walk-in" },
     { key: "items", header: "Items", render: (o) => (o.items ?? []).reduce((s, i) => s + i.quantity, 0) },
     { key: "payment", header: "Payment", render: (o) => o.paymentMethod },
     { key: "paymentStatus", header: "Paid?", render: (o) => <StatusBadge status={o.paymentStatus} /> },
@@ -117,8 +118,8 @@ export default function OrdersPage() {
   return (
     <>
       <PageHeader
-        title="Orders & Staff Tracking"
-        description="Continuous sequential order tracking shared across all staff members"
+        title={t("orders.title", "Orders & Staff Tracking")}
+        description={t("orders.subtitle", "Continuous sequential order tracking shared across all staff members")}
       />
       <DataTable
         columns={columns}
@@ -191,10 +192,6 @@ export default function OrdersPage() {
                 <StatusBadge status={viewing.status} />
               </p>
               <p>
-                <span className="text-muted">Customer: </span>
-                {customerOf(viewing.customerId)?.name ?? "Walk-in Customer"}
-              </p>
-              <p>
                 <span className="text-muted">Payment: </span>
                 {viewing.paymentMethod} · <StatusBadge status={viewing.paymentStatus} />
               </p>
@@ -245,7 +242,7 @@ export default function OrdersPage() {
             </div>
 
             <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
-              {viewing.status === "PENDING" && (
+              {canManageOrders && viewing.status === "PENDING" && (
                 <Button
                   variant="outline"
                   onClick={() => setChanging({ order: viewing, to: "CANCELLED" })}
@@ -253,7 +250,7 @@ export default function OrdersPage() {
                   Cancel order
                 </Button>
               )}
-              {viewing.status === "COMPLETED" && (
+              {canManageOrders && viewing.status === "COMPLETED" && (
                 <Button
                   variant="outline"
                   onClick={() => setChanging({ order: viewing, to: "REFUNDED" })}
@@ -285,7 +282,6 @@ export default function OrdersPage() {
 
       <ReceiptModal
         order={printing}
-        customer={customerOf(printing?.customerId)}
         onClose={() => setPrinting(null)}
       />
     </>

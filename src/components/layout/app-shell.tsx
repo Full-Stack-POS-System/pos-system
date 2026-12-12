@@ -26,8 +26,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       router.replace("/login");
       return;
     }
+    if (pathname === "/customers" || pathname.startsWith("/customers/")) {
+      router.replace(user.role === "STAFF" || user.role === "CASHIER" ? "/pos" : "/dashboard");
+      return;
+    }
     const item = NAV_ITEMS.find((i) => pathname === i.href || pathname.startsWith(`${i.href}/`));
     if (item && !item.roles.includes(user.role)) router.replace("/pos");
+    if ((user.role === "STAFF" || user.role === "CASHIER") && pathname === "/dashboard") {
+      router.replace("/pos");
+    }
   }, [hydrated, user, pathname, router]);
 
   const isReady = hydrated && !!user;

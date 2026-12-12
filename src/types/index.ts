@@ -1,4 +1,4 @@
-export type Role = "ADMIN" | "MANAGER" | "CASHIER";
+export type Role = "ADMIN" | "MANAGER" | "STAFF" | "CASHIER";
 
 export interface User {
   id: string;
@@ -54,6 +54,8 @@ export interface Employee {
   role: Role;
   active: boolean;
   hiredAt: string;
+  password?: string;
+  meakeaUserId?: string;
 }
 
 export interface StaffMember {

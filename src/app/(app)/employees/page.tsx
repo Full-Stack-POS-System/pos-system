@@ -12,6 +12,7 @@ import { ConfirmDialog } from "@/components/dialogs/confirm-dialog";
 import { EntityForm, type FieldConfig } from "@/components/forms/entity-form";
 import { useResource } from "@/hooks/use-resource";
 import { employeeService } from "@/services";
+import { useTranslation } from "@/lib/i18n";
 import { formatDate } from "@/lib/utils";
 import type { Employee, Role } from "@/types";
 
@@ -19,7 +20,8 @@ const schema = z.object({
   name: z.string().min(2, "Name is required"),
   email: z.string().email("Invalid email"),
   phone: z.string(),
-  role: z.enum(["ADMIN", "MANAGER", "CASHIER"]),
+  role: z.enum(["ADMIN", "MANAGER", "STAFF", "CASHIER"]),
+  password: z.string().optional(),
 });
 const fields: FieldConfig[] = [
   { name: "name", label: "Full name" },
@@ -30,13 +32,15 @@ const fields: FieldConfig[] = [
     options: [
       { value: "ADMIN", label: "Admin" },
       { value: "MANAGER", label: "Manager" },
-      { value: "CASHIER", label: "Cashier" },
+      { value: "STAFF", label: "Staff" },
     ],
   },
+  { name: "password", label: "Password (optional on edit)", type: "password", placeholder: "Min 4 characters" },
 ];
 
 export default function EmployeesPage() {
   const employees = useResource(employeeService, "Employee");
+  const { t } = useTranslation();
   const [editing, setEditing] = useState<Employee | null>(null);
   const [creating, setCreating] = useState(false);
   const [toggling, setToggling] = useState<Employee | null>(null);
@@ -45,7 +49,16 @@ export default function EmployeesPage() {
     { key: "name", header: "Name", sortValue: (e) => e.name, render: (e) => <span className="font-medium">{e.name}</span> },
     { key: "email", header: "Email" },
     { key: "phone", header: "Phone", render: (e) => e.phone || "-" },
-    { key: "role", header: "Role", sortValue: (e) => e.role, render: (e) => <Badge tone={e.role === "ADMIN" ? "blue" : e.role === "MANAGER" ? "yellow" : "gray"}>{e.role.charAt(0) + e.role.slice(1).toLowerCase()}</Badge> },
+    {
+      key: "role",
+      header: "Role",
+      sortValue: (e) => e.role,
+      render: (e) => (
+        <Badge tone={e.role === "ADMIN" ? "blue" : e.role === "MANAGER" ? "yellow" : "gray"}>
+          {e.role === "CASHIER" ? "Staff" : e.role.charAt(0) + e.role.slice(1).toLowerCase()}
+        </Badge>
+      ),
+    },
     { key: "hiredAt", header: "Hired", sortValue: (e) => e.hiredAt, render: (e) => formatDate(e.hiredAt).split(",")[0] },
     { key: "active", header: "Status", render: (e) => <Badge tone={e.active ? "green" : "red"}>{e.active ? "Active" : "Inactive"}</Badge> },
     {
@@ -60,21 +73,34 @@ export default function EmployeesPage() {
   ];
 
   async function save(v: Record<string, string>) {
-    if (editing) await employees.update(editing.id, { ...v, role: v.role as Role });
-    else await employees.create({ ...v, role: v.role as Role, active: true, hiredAt: new Date().toISOString() } as Omit<Employee, "id">);
+    const payload: Partial<Omit<Employee, "id">> = {
+      name: v.name,
+      email: v.email,
+      phone: v.phone,
+      role: v.role as Role,
+      ...(v.password && v.password.trim().length >= 4 ? { password: v.password.trim() } : {}),
+    };
+    if (editing) await employees.update(editing.id, payload);
+    else await employees.create({ ...payload, active: true, hiredAt: new Date().toISOString() } as Omit<Employee, "id">);
     setEditing(null);
     setCreating(false);
   }
 
   return (
     <>
-      <PageHeader title="Employees" description="Manage staff and roles"
+      <PageHeader title={t("employees.title", "Employees")} description={t("employees.subtitle", "Manage staff and roles")}
         actions={<Button onClick={() => setCreating(true)}><Plus size={16} /> Add employee</Button>} />
       <DataTable columns={columns} rows={employees.items} loading={employees.loading} error={employees.error}
         onRetry={employees.reload} searchText={(e) => `${e.name} ${e.email} ${e.role}`} searchPlaceholder="Search employees..." />
       <Modal open={creating || !!editing} onClose={() => { setCreating(false); setEditing(null); }} title={editing ? "Edit employee" : "Add employee"}>
         <EntityForm key={editing?.id ?? "new"} fields={fields} schema={schema}
-          initial={{ name: editing?.name ?? "", email: editing?.email ?? "", phone: editing?.phone ?? "", role: editing?.role ?? "CASHIER" }}
+          initial={{
+            name: editing?.name ?? "",
+            email: editing?.email ?? "",
+            phone: editing?.phone ?? "",
+            role: editing?.role === "CASHIER" ? "STAFF" : (editing?.role ?? "STAFF"),
+            password: "",
+          }}
           submitLabel={editing ? "Save changes" : "Add employee"} onSubmit={save}
           onCancel={() => { setCreating(false); setEditing(null); }} />
       </Modal>

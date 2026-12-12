@@ -98,10 +98,12 @@ export function Receipt({
           <span>Date &amp; Time:</span>
           <span className="text-right">{formatDate(order.createdAt)}</span>
         </div>
-        <div className="flex justify-between gap-2">
-          <span>Customer:</span>
-          <span className="text-right">{customer?.name ?? "Walk-in Customer"}</span>
-        </div>
+        {customer?.name && (
+          <div className="flex justify-between gap-2">
+            <span>Customer:</span>
+            <span className="text-right">{customer.name}</span>
+          </div>
+        )}
         <div className="flex justify-between gap-2">
           <span>Payment:</span>
           <span className="text-right font-semibold">{formatPaymentLabel(order.paymentMethod)}</span>

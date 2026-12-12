@@ -14,12 +14,14 @@ import { ProductImage } from "@/components/products/product-image";
 import { useResource } from "@/hooks/use-resource";
 import { categoryService, productService } from "@/services";
 import { stockStatus } from "@/lib/analytics";
+import { useTranslation } from "@/lib/i18n";
 import { formatCurrency } from "@/lib/utils";
 import type { Product } from "@/types";
 
 export default function ProductsPage() {
   const products = useResource(productService, "Product");
   const categories = useResource(categoryService, "Category");
+  const { t } = useTranslation();
   const [category, setCategory] = useState("");
   const [stock, setStock] = useState("");
   const [editing, setEditing] = useState<Product | null>(null);
@@ -99,8 +101,8 @@ export default function ProductsPage() {
   return (
     <>
       <PageHeader
-        title="Products"
-        description="Manage your product catalog"
+        title={t("products.title", "Products")}
+        description={t("products.subtitle", "Manage your product catalog")}
         actions={
           <Button onClick={() => setCreating(true)}>
             <Plus size={16} /> Add product
