@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Calendar,
   DollarSign,
@@ -53,12 +53,17 @@ export default function DashboardPage() {
   const loading = orders.loading || products.loading || customers.loading || categories.loading;
   const error = orders.error || products.error || customers.error || categories.error;
 
-  // Active shift duration
-  // eslint-disable-next-line react-hooks/purity
-  const nowMs = Date.now();
-  const activeDuration = activeShift
-    ? Math.max(1, Math.round((nowMs - new Date(activeShift.openedAt).getTime()) / (1000 * 60)))
-    : 0;
+  // Active shift duration (computed client-side to stay prerender/hydration-safe)
+  const [nowMs, setNowMs] = useState<number | null>(null);
+  useEffect(() => {
+    setNowMs(Date.now());
+    const timer = setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  const activeDuration =
+    activeShift && nowMs !== null
+      ? Math.max(1, Math.round((nowMs - new Date(activeShift.openedAt).getTime()) / (1000 * 60)))
+      : 0;
   const hours = Math.floor(activeDuration / 60);
   const minutes = activeDuration % 60;
   const durationText = hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
