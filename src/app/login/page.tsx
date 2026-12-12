@@ -7,7 +7,6 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
-import { Store } from "lucide-react";
 import { LanguageToggle } from "@/components/i18n/language-toggle";
 import { useTranslation } from "@/lib/i18n";
 import { useAuthStore } from "@/store/auth-store";
@@ -83,8 +82,9 @@ export default function LoginPage() {
           <LanguageToggle />
         </div>
         <div className="mb-6 flex flex-col items-center gap-2">
-          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
-            <Store />
+          <span className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.jpg" alt="Modern POS Logo" className="h-full w-full object-cover" />
           </span>
           <h1 className="text-xl font-semibold">{t("auth.signInTitle", "Sign in to Modern POS")}</h1>
           {ssoLoading && (

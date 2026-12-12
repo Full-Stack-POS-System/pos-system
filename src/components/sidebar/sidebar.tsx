@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronLeft, Store, X } from "lucide-react";
+import { ChevronLeft, X } from "lucide-react";
 import { NAV_ITEMS } from "@/constants/navigation";
 import { useAuthStore } from "@/store/auth-store";
 import { useUiStore } from "@/store/ui-store";
@@ -71,11 +71,12 @@ export function Sidebar() {
           >
             <span
               className={cn(
-                "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs transition-all duration-200 group-hover:scale-105 active:scale-95 group-hover:ring-2 group-hover:ring-primary/30",
+                "flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-card border border-border shadow-xs transition-all duration-200 group-hover:scale-105 active:scale-95 group-hover:ring-2 group-hover:ring-primary/30",
                 sidebarCollapsed && "ring-2 ring-primary/20"
               )}
             >
-              <Store size={18} />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/logo.jpg" alt="Modern POS Logo" className="h-full w-full object-cover" />
             </span>
             {!sidebarCollapsed && (
               <span className="font-bold tracking-tight text-base whitespace-nowrap group-hover:text-primary transition-colors">

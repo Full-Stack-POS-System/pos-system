@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Bell, LogOut, Moon, Search, Store, Sun, UserRound } from "lucide-react";
+import { Bell, LogOut, Moon, Search, Sun, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { useAuthStore } from "@/store/auth-store";
 import { useUiStore } from "@/store/ui-store";
@@ -33,14 +33,15 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-card/90 px-4 backdrop-blur lg:px-6">
-      {/* Mobile Shop Icon button to open sidebar (Burger menu deleted) */}
+      {/* Mobile Shop Icon button to open sidebar */}
       <button
         onClick={toggleSidebar}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs lg:hidden hover:opacity-90 transition cursor-pointer"
+        className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-card shadow-xs lg:hidden hover:opacity-90 transition cursor-pointer"
         aria-label="Open sidebar"
         title="Open sidebar"
       >
-        <Store size={18} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo.jpg" alt="Modern POS Logo" className="h-full w-full object-cover" />
       </button>
 
       <form onSubmit={onSearch} className="relative max-w-md flex-1">
